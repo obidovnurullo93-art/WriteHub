@@ -4,6 +4,8 @@ using Domain.DbModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace WriteHub.Controllers
 {
@@ -91,7 +93,7 @@ namespace WriteHub.Controllers
         }
 
 
-
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAllUsers()
         {
