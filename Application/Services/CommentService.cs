@@ -5,27 +5,29 @@ using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Domain.DbModel;
+using Application.Interfaces.Repo;
 
 namespace Application.Services
 {
     public class CommentService : ICommentService
     {
 
-        private readonly ApplicationDBContext _context; 
 
-        public CommentService(ApplicationDBContext context)
+        private readonly ICommentRepository _repos;
+
+        public CommentService(ICommentRepository repos)
         {
-            _context = context;
+            _repos = repos;
         }
 
-        public async Task GetAllComments()
+        public async Task<IEnumerable<Comment>> GetAllComments()
         {
-             await _context.Comments.ToListAsync(); 
-        }  
+            return await _repos.GetComment();
+        }
 
-        public async Task GetByIdComments(int id)
+        public async Task<Comment?> GetByIdComments(Guid id)
         {
-            await _context.Comments.FirstOrDefault(u => u.Id == id);
+            return await _repos.GetByIdComment(id);
 
         }
 

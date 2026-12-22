@@ -16,14 +16,14 @@ namespace Infrastructure.Repositories
             _context = context;
         }
 
-        public async Task GetComment()
+        public async Task<IEnumerable<Comment>> GetComment()
         {
-            await _context.Comments.ToListAsync();
+            return await _context.Comments.ToListAsync();
         }
 
-        public async Task GetByIdComment(Guid id)
+        public async Task<Comment> GetByIdComment(Guid id)
         {
-            await _context.Comments.FirstOrDefaultAsync(d => d.Id == id);
+            return await _context.Comments.FirstOrDefaultAsync(d => d.Id == id);
         }
 
 

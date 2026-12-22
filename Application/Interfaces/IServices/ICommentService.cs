@@ -7,8 +7,8 @@ namespace Application.Interfaces.Services
 {
     public interface ICommentService
     {
-        Task GetAllComments();
-        Task GetByIdComments(Guid id);
+        Task<IEnumerable<Comment> GetAllComments();
+        Task<Comment> GetByIdComments(Guid id);
         Task<Comment> CreateComments();
         Task UpdateCreates(Guid id, Comment comment);
         Task Deletes(Guid id);
