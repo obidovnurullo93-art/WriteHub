@@ -85,7 +85,7 @@ namespace WriteHub.Controllers
 
             var result = await _singInManager.PasswordSignInAsync(users.UserName, dtoUser.Password, dtoUser.RememberMe, lockoutOnFailure: false);
 
-            if (result.Succeeded)
+            if (result.Succeeded)   
             {
                return Ok("Вы успешно вошли в систему");
             }
