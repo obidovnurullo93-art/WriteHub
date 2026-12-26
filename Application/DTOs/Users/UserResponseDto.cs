@@ -7,6 +7,7 @@ namespace Application.DTOs.Users
 {
     public class UserResponseDto
     {
+        public Guid Id { get; set; }
         [Required]
         [Display(Name ="Имя")]
         public string FirstName { get; set; }
@@ -17,6 +18,8 @@ namespace Application.DTOs.Users
         [Display(Name ="Email")]
         [EmailAddress]
         public string Email { get; set; }
+
+        public List<string> Roles { get; set; } = new();
 
     }
 }

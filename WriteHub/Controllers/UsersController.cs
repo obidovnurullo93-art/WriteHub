@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Users;
 using AutoMapper;
 using Domain.DbModel;
+using Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,14 @@ namespace WriteHub.Controllers
         private readonly IMapper _mapper;
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _singInManager;
+        private readonly RoleManager<IdentityRole<Guid>> _roleManager;
 
-        public UsersController(IMapper mapper, UserManager<User> userManager, SignInManager<User> singInManager)
+        public UsersController(IMapper mapper, UserManager<User> userManager, SignInManager<User> singInManager, RoleManager<IdentityRole<Guid>> roleManager)
         {
             _mapper = mapper;
             _userManager = userManager;
             _singInManager = singInManager;
+            _roleManager = roleManager;
         }
 
 
@@ -56,6 +59,19 @@ namespace WriteHub.Controllers
 
             }
 
+            if (!await _roleManager.RoleExistsAsync(RoleNames.User))
+            {
+                await _roleManager.CreateAsync(new IdentityRole<Guid>(RoleNames.User));
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(users, RoleNames.User);
+
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(users);
+                return BadRequest(roleResult.Errors);
+            }
+
             await _singInManager.SignInAsync(users, isPersistent: false);
 
             return Ok("Пользователь успешно зарегистрирован");
@@ -74,22 +90,32 @@ namespace WriteHub.Controllers
             {
                 return BadRequest(ModelState);
             }
-            var users = await _userManager.FindByEmailAsync(dtoUser.Email);
 
-            if (users == null || string.IsNullOrEmpty(users.UserName))
+            // 1-2. Находим пользователя по email
+            var user = await _userManager.FindByEmailAsync(dtoUser.Email);
+
+            if (user == null || string.IsNullOrEmpty(user.UserName))
             {
-                ModelState.AddModelError(string.Empty, "User not found.");
-                return BadRequest(ModelState);
+                return Unauthorized("Неправильный email и (или) пароль");
             }
 
+            // Проверяем пароль и выполняем вход.
+            // Роли пользователя добавляются в Claims автоматически через
+            // UserClaimsPrincipalFactory<User, IdentityRole<Guid>>, зарегистрированный AddIdentity<User, IdentityRole<Guid>>().
+            var result = await _singInManager.PasswordSignInAsync(user.UserName, dtoUser.Password, dtoUser.RememberMe, lockoutOnFailure: false);
 
-            var result = await _singInManager.PasswordSignInAsync(users.UserName, dtoUser.Password, dtoUser.RememberMe, lockoutOnFailure: false);
-
-            if (result.Succeeded)   
+            if (!result.Succeeded)
             {
-               return Ok("Вы успешно вошли в систему");
+                return Unauthorized("Неправильный email и (или) пароль");
             }
-            return Unauthorized("Неправильный email и (или) пароль");
+
+            // 3. Получаем роли пользователя из базы данных (а не доверяем клиенту)
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var response = _mapper.Map<UserResponseDto>(user);
+            response.Roles = roles.ToList();
+
+            return Ok(response);
         }
 
 
@@ -99,7 +125,14 @@ namespace WriteHub.Controllers
         {
             var users = await _userManager.Users.ToListAsync();
 
-            var result = _mapper.Map<List<UserResponseDto>>(users);
+            var result = new List<UserResponseDto>();
+
+            foreach (var user in users)
+            {
+                var dto = _mapper.Map<UserResponseDto>(user);
+                dto.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+                result.Add(dto);
+            }
 
             return Ok(result);
 
@@ -119,8 +152,10 @@ namespace WriteHub.Controllers
             }
 
             var result = _mapper.Map<UserResponseDto>(user);
+            result.Roles = (await _userManager.GetRolesAsync(user)).ToList();
             return Ok(result);
         }
+
 
 
         [HttpPut]

@@ -8,7 +8,8 @@ namespace Application.DTOs.Comments
     {
         public string Text { get; set; } = string.Empty;
 
-        public DateTime CreateAt { get; set; } = DateTime.UtcNow;
-
+        public Guid ArticleId { get; set; }
+        public Guid UserId { get; set; }
     }
+
 }

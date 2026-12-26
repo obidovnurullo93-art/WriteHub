@@ -8,6 +8,7 @@ public interface IStateRepository
 
     Task<Article?> GetStateByIdAsync(Guid id);
 
+    Task<bool> ArticleExists(Guid articleId);
     Task<Article> CreateState(Article article);
 
     Task Update(Guid id, Article article);

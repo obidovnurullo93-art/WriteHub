@@ -1,3 +1,4 @@
+using Application.Interfaces.Repo;
 using Application.Interfaces.Services;
 using Application.Services;
 using AutoMapper;
@@ -23,6 +24,7 @@ string connection = builder.Configuration
     ?? throw new InvalidOperationException(
         "Строка подключения DefaultConnection не найдена.");
 
+
 builder.Services.AddDbContext<ApplicationDBContext>(
     options => options.UseSqlServer(connection));
 
@@ -33,6 +35,12 @@ builder.Services
 
 builder.Services.AddScoped<IStateRepository, StateRepository>();
 builder.Services.AddScoped<IStateService, StateService>();
+
+builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+
+builder.Services.AddScoped<ITagService, TagService>();
+builder.Services.AddScoped<ITagRepository, TagRepository>();
 
 builder.Services.AddSingleton<IMapper>(sp =>
 {
@@ -45,6 +53,10 @@ builder.Services.AddSingleton<IMapper>(sp =>
 });
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
 
 // Swagger
 if (app.Environment.IsDevelopment())

@@ -18,24 +18,34 @@ namespace Infrastructure.Repositories
 
         public async Task<IEnumerable<Comment>> GetComment()
         {
-            return await _context.Comments.ToListAsync();
+            return await _context.Comments
+                .Select(c => new Comment
+                {
+                    Id = c.Id,
+                    Text = c.Text,
+                    CreateAt = c.CreateAt,
+                    UserId = c.UserId,
+                    ArticleId = c.ArticleId
+                })
+                .ToListAsync();
         }
 
-        public async Task<Comment> GetByIdComment(Guid id)
+        public async Task<Comment?> GetByIdComment(Guid id)
         {
             return await _context.Comments.FirstOrDefaultAsync(d => d.Id == id);
         }
 
-
+      
         public async Task<Comment> CreateComment(Comment comment)
-        {
-            var comm = await _context.Comments.AddAsync(comment);
+        
+         {
+            await _context.Comments.AddAsync(comment);
 
             await _context.SaveChangesAsync();
             return comment;
         }
 
-        public async Task UpdateUpdate(Guid id, Comment comment)
+        public async Task UpdateReposiroty(Comment comment)
         {
              _context.Comments.Update(comment);
             await _context.SaveChangesAsync();

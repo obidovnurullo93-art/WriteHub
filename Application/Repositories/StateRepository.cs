@@ -28,6 +28,12 @@ namespace Infrastructure.Repositories
             return articles;
         }
 
+        public async Task<bool> ArticleExists(Guid articleId)
+        {
+            return await _context.Articles.AnyAsync(a => a.Id == articleId);
+        }
+
+
         public async Task<Article> GetStateByIdAsync(Guid id)
         {
             var articlestate = await _context.Articles.FirstOrDefaultAsync(a => a.Id == id);
